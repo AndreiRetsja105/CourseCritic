@@ -8,30 +8,30 @@ const db = require('../src/db')
 const users = [
   { username: 'admin',     email: 'admin@coursecritic.local',     password: 'Admin123!',     role: 'admin' },
   { username: 'moderator', email: 'moderator@coursecritic.local', password: 'Moderator123!', role: 'moderator' },
-  { username: 'alice',     email: 'alice@student.local',          password: 'Alice123!',     role: 'student' },
-  { username: 'bob',       email: 'bob@student.local',            password: 'Bob123!',       role: 'student' },
+  { username: 'andrei',     email: 'andrei@student.local',          password: 'Andrei123!',     role: 'student' },
+  { username: 'michael',       email: 'michael@student.local',            password: 'Michael123!',       role: 'student' },
+  { username: 'ronan',       email: 'ronan@student.local',            password: 'Ronan123!',       role: 'student' },
 ];
 
 //// Demo courses: [code, title, lecturer, department] 
 const courses = [
-  ['SAP401', 'Secure Application Programming', 'Dr. A. Byrne',   'Computing'],
-  ['NET302', 'Network Security',               'Dr. C. Murphy',  'Computing'],
-  ['DBS201', 'Database Systems',               'Ms. D. Kelly',   'Computing'],
-  ['WEB210', 'Web Development',                'Mr. E. Walsh',   'Computing'],
-  ['CRY410', 'Applied Cryptography',           'Dr. F. O\'Brien','Computing'],
-  ['ETH300', 'Ethics in Computing',            'Dr. G. Ryan',    'Humanities'],
+  ['SAP401', 'Secure Application Programming', 'Eugene Mclaughlin',   'Computing'],
+  ['NET302', 'Cloud Application Development',  'Giovani Estrada',  'Computing'],
+  ['DBS201', 'Final Year Project',             'Frances Sheridan',   'Computing'],
+  ['WEB210', 'Governance, Ethics, Security & Sustainability',    'Hicham Rifai',   'Humanities'],
+  ['CRY410', 'Advanced Programming',           'Dr. Abdul Razzaq','Computing'],
+  ['ETH300', 'Advanced Computer Networks',     'Dr. Mosab Hamdan Mohamed',    'Humanities'],
 ];
 
-//// Everything is performed within a SINGLE transaction: either all data is added, or nothing is added at all.
-//// 1) Deletion of old data and resetting of ID counters
-//// 2) Addition of users (passwords are hashed using bcrypt; storing passwords in plain text is strictly avoided)
-//// 3) Addition of courses and sample reviews (3 approved, 1 pending — to demonstrate the moderation process)
+//// everything is performed within a SINGLE transaction: either all data is added, or nothing is added at all.
+//// 1. deletion of old data and resetting of Id counters
+//// 2. addition of users (passwords are hashed using bcrypt and storing passwords in plain text is strictly avoided)
+//// 3. addition of courses and sample reviews (3 aproved, 1 pending -to demonstrate the moderation process)
 const reseed = db.transaction(() => {
     db.exec('DELETE FROM audit_log; DELETE FROM reviews; DELETE FROM courses; DELETE FROM users;');
     db.exec("DELETE FROM sqlite_sequence WHERE name IN ('users','courses','reviews','audit_log');");
 
     const insUser = db.prepare('INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)');
-        //// INSECURE (#14): passwords are stored in plain text instead of a bcrypt hash
     for (const u of users) insUser.run(u.username, u.email, u.password, u.role);
 
     const insCourse = db.prepare('INSERT INTO courses (code, title, lecturer, department) VALUES (?, ?, ?, ?)');

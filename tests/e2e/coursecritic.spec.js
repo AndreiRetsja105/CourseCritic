@@ -17,6 +17,15 @@
 // =============================================================
 const { test, expect } = require('@playwright/test');
 
+
+// for demo accounts - must match scripts/seed.js file 
+// change them here only if every test uses these constants
+const ADMIN     = { username: 'admin',     password: 'Admin123!' };
+const MODERATOR = { username: 'moderator', password: 'Moderator123!' };
+const STUDENT   = { username: 'andrei',    password: 'Andrei123!' };   // writes reviews
+const STUDENT_2 = { username: 'michael',   password: 'Michael123!' };  // used for the lockout test
+
+
 // -------------------------------------------------------------
 // helper: log in through the real login form (like a user would).
 // -------------------------------------------------------------
@@ -76,11 +85,11 @@ test.describe('Functional tests (use cases)', () => {
   });
 
 // TC-04 | UC-2 System Login | Standard Scenario
-// steps: Log in as the demo user — a student named Alice (alice).
-// expected result: The header displays the text "Signed in as alice".
+// steps: Log in as the demo user — a student named MIchael (michael).
+// expected result: The header displays the text "Signed in as michael".
   test('TC-04 UC-2 log in with correct password', async ({ page }) => {
-    await login(page, 'alice', 'Alice123!');
-    await expect(page.locator('.who')).toContainText('alice');
+    await login(page, 'michael', 'Michael123!');
+    await expect(page.locator('.who')).toContainText('michael');
   });
 
 // TC-05 | UC-2 System Login | Exception 3a
@@ -89,17 +98,17 @@ test.describe('Functional tests (use cases)', () => {
 // this same message is used even if the user does not exist; this prevents an attacker from
 // determining which usernames are registered in the system (preventing user enumeration).
   test('TC-05 UC-2 wrong password shows a generic error', async ({ page }) => {
-    await login(page, 'alice', 'wrong-password');
+    await login(page, 'michael', 'wrong-password');
     await expect(page.locator('.error')).toHaveText('Invalid username or password.');
   });
 
 // TC-07 | UC-3 Course Search | main scenario
 // steps: perform a search using the query "Security".
-// expected result: exactly one course (NET302 Network Security) is displayed in the list.
+// expected result: exactly one course with "Security" in its title is displayed
   test('TC-07 UC-3 search returns matching courses only', async ({ page }) => {
     await page.goto('/?q=Security');
     await expect(page.locator('table.courses tbody tr')).toHaveCount(1);
-    await expect(page.locator('table.courses')).toContainText('NET302');
+    await expect(page.locator('table.courses tbody')).toContainText('Security');
   });
 
 // TC-08 | UC-3 Course Search | Alternative Scenario 4a
@@ -117,7 +126,7 @@ test.describe('Functional tests (use cases)', () => {
   test('TC-09 UC-4 course page shows approved, anonymous reviews', async ({ page }) => {
     await page.goto('/course/1');
     await expect(page.locator('ul.reviews > li.review')).toHaveCount(2);
-    await expect(page.locator('ul.reviews')).not.toContainText('alice');
+    await expect(page.locator('ul.reviews')).not.toContainText('michael');
     await expect(page.locator('ul.reviews')).toContainText('Anonymous student');
   });
 
@@ -132,14 +141,14 @@ test.describe('Functional tests (use cases)', () => {
 
 // TC-11 and TC-13 | UC-5 submitting a review and UC-6 review moderation | standard scenarios
 // steps:
-//   1. alice submits a review for course 4 >> status becomes "awaiting moderation"
+//   1. michael submits a review for course 4 >> status becomes "awaiting moderation"
 //   2. a visitor opens the page for course 4 >> the review is not yet displayed (status: "under review")
 //   3. a moderator approves the review >> "Review #n approved"
 //   4. a visitor opens the page for course 4 again >> the review is now publicly visible
 // demonstrates a "secure by default" approach (new reviews are initially under review) and a separation of duties.
   test('TC-11 + TC-13 UC-5/UC-6 review is pending until a moderator approves it', async ({ page }) => {
     // 1. student submits a review
-    await login(page, 'alice', 'Alice123!');
+    await login(page, 'michael', 'Michael123!');
     await page.goto('/course/4');
     await page.selectOption('#rating', '4');
     await page.fill('#body', 'Playwright test review');
@@ -167,7 +176,7 @@ test.describe('Functional tests (use cases)', () => {
 // steps: a user (with the role of student) accesses the /moderation page by entering the URL directly into the address bar.
 // expected result: HTTP 403 Forbidden - access is verified on the server side, rather than relying solely on hiding the link in the menu.
   test('TC-12 UC-6 a student cannot open the moderation page', async ({ page }) => {
-    await login(page, 'alice', 'Alice123!');
+    await login(page, 'michael', 'Michael123!');
     const response = await page.goto('/moderation');
     expect(response.status()).toBe(403);
   });
@@ -226,7 +235,7 @@ test.describe('Security tests', () => {
   test('SEC-04 stored XSS in a review is not executed for the moderator', async ({ page }) => {
     const dialogs = watchDialogs(page);
     // attacker (student) stores the payload
-    await login(page, 'alice', 'Alice123!');
+    await login(page, 'michael', 'Michael123!');
     await page.goto('/course/2');
     await page.selectOption('#rating', '1');
     await page.fill('#body', 'XSS test <img src=x onerror="alert(1)">');
@@ -259,7 +268,7 @@ test.describe('Security tests', () => {
 // just as a form on an attacker's website might do.
 // expected result (secure scenario): HTTP 403 — the request is rejected (and logged).
   test('SEC-06 a form sent without a CSRF token is rejected', async ({ request }) => {
-    const response = await request.post('/login', { form: { username: 'alice', password: 'Alice123!' } });
+    const response = await request.post('/login', { form: { username: 'andrei', password: 'Andrei123!' } });
     expect(response.status()).toBe(403);
   });
 
@@ -295,12 +304,12 @@ test.describe('Security tests', () => {
   });
 
 // TC-06 / SEC-09 | UC-2, exception 3b — account lockout (protection against brute-force password attacks)
-// attack: 5 incorrect passwords for user 'bob', followed by the correct password.
+// attack: 5 incorrect passwords for user 'andrei', followed by the correct password.
 // expected result (secure): The account is locked for 15 minutes, causing even the correct password
 // to be rejected; an 'ACCOUNT_LOCKED' event is logged, and an alert (ALERT) is triggered.
   test('TC-06 SEC-09 account is locked after 5 failed logins', async ({ page }) => {
-    for (let i = 0; i < 5; i++) await login(page, 'bob', 'wrong-password');
-    await login(page, 'bob', 'Bob123!');
+    for (let i = 0; i < 5; i++) await login(page, 'andrei', 'wrong-password');
+    await login(page, 'andrei', 'Andrei123!');
     await expect(page.locator('.error')).toContainText('temporarily locked');
   });
 });
