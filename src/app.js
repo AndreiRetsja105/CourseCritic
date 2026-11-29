@@ -23,6 +23,7 @@ app.use(helmet({
       scriptSrc: ["'self'"],       // no inline scripts, no scripts from other sites (blocks most XSS)
       styleSrc: ["'self'"],
       imgSrc: ["'self'"],
+      fontSrc: ["'self'"],      // ZAP finding (CSP: Wildcard Directive): Helmet default allowed https: and data:
       objectSrc: ["'none'"],       // no flash /plugins
       frameAncestors: ["'none'"],  // the site cannot be put in an iframe (clickjacking)
       formAction: ["'self'"],      // forms can only be sent to this site
