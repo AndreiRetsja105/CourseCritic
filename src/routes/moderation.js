@@ -42,7 +42,7 @@ router.post('/:id', (req, res) => {
     db.prepare(`UPDATE reviews SET status = ?, moderated_by = ?, moderated_at = datetime('now') WHERE id = ?`)
         .run(status, req.session.user.id, review.id);
 
-    res.redirect('/moderation?msg=' + encodeURIComponent('Review #${review.id} ${status}.'));
+    res.redirect('/moderation?msg=' + encodeURIComponent(`Review #${review.id} ${status}.`));
 });
 
 module.exports = router;
