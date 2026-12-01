@@ -20,11 +20,11 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],      // only load content from this site
-      scriptSrc: ["'self'"],       // no inline scripts, no scripts from other sites (blocks most XSS)
+      scriptSrc: ["'self'"],       // no inline scripts, no scripts from other sites >>>blocks most XSS<<<<
       styleSrc: ["'self'"],
       imgSrc: ["'self'"],
-      fontSrc: ["'self'"],      // ZAP finding (CSP: Wildcard Directive): Helmet default allowed https: and data:
-      objectSrc: ["'none'"],       // no flash /plugins
+      fontSrc: ["'self'"],      ///// ZAP finding  helmet default allowed https: and data:
+      objectSrc: ["'none'"],       /// no flash /plugins ////
       frameAncestors: ["'none'"],  // the site cannot be put in an iframe (clickjacking)
       formAction: ["'self'"],      // forms can only be sent to this site
       baseUri: ["'self'"],

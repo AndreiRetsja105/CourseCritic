@@ -1,4 +1,4 @@
-/// This will help to higlights a review when the page is opned with a link
+/// this will help to higlights a review when the page is opned with a link
 /// used by the link to this review links 
 (function () {
     function showHiglight(){

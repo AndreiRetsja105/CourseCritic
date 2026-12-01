@@ -85,7 +85,7 @@ test.describe('Functional tests (use cases)', () => {
   });
 
 // TC-04 | UC-2 System Login | Standard Scenario
-// steps: Log in as the demo user — a student named MIchael (michael).
+// steps: Log in as the demo user — a student named Michael (michael).
 // expected result: The header displays the text "Signed in as michael".
   test('TC-04 UC-2 log in with correct password', async ({ page }) => {
     await login(page, 'michael', 'Michael123!');
@@ -103,7 +103,7 @@ test.describe('Functional tests (use cases)', () => {
   });
 
 // TC-07 | UC-3 Course Search | main scenario
-// steps: perform a search using the query "Security".
+// steps: perform a search using the query "Security"
 // expected result: exactly one course with "Security" in its title is displayed
   test('TC-07 UC-3 search returns matching courses only', async ({ page }) => {
     await page.goto('/?q=Security');
@@ -112,17 +112,17 @@ test.describe('Functional tests (use cases)', () => {
   });
 
 // TC-08 | UC-3 Course Search | Alternative Scenario 4a
-// steps: Perform a search for a query that yields no matches.
-// expected result: "No courses found."
+// steps: Perform a search for a query that yields no matches
+// expected result: "No courses found"
   test('TC-08 UC-3 search with no match', async ({ page }) => {
     await page.goto('/?q=nothing-matches-this');
     await expect(page.getByText('No courses found.')).toBeVisible();
   });
 
 // TC-09 | UC-4 Viewing course reviews | standard scenario
-// steps: Open course 1 (SAP401) without logging in.
-// expected result: 2 approved reviews from the source data are displayed;
-// they are labeled as "Anonymous student," with no author name provided.
+// steps: Open course 1 (SAP401) without logging in
+// expected result: 2 approved reviews from the source data are displayed and
+// they are labeled as "Anonymous student," with no author name provided
   test('TC-09 UC-4 course page shows approved, anonymous reviews', async ({ page }) => {
     await page.goto('/course/1');
     await expect(page.locator('ul.reviews > li.review')).toHaveCount(2);
@@ -131,8 +131,8 @@ test.describe('Functional tests (use cases)', () => {
   });
 
 // TC-10 | UC-5 Submitting a review | alternative scenario 3a
-// steps: an unauthorized user clicks "Log in to write a review."
-// expected result: redirection to the /login?next=... page, so that the user returns to the course after logging in.
+// steps: an unauthorized user clicks "Log in to write a review"
+// expected result: redirection to the /login?next=... page, so that the user returns to the course after logging in
   test('TC-10 UC-5 logged-out user is sent to the login page', async ({ page }) => {
     await page.goto('/course/1');
     await page.getByRole('link', { name: 'Log in' }).last().click();
@@ -145,7 +145,7 @@ test.describe('Functional tests (use cases)', () => {
 //   2. a visitor opens the page for course 4 >> the review is not yet displayed (status: "under review")
 //   3. a moderator approves the review >> "Review #n approved"
 //   4. a visitor opens the page for course 4 again >> the review is now publicly visible
-// demonstrates a "secure by default" approach (new reviews are initially under review) and a separation of duties.
+// demonstrates a "secure by default" approach (new reviews are initially under review) and a separation of duties
   test('TC-11 + TC-13 UC-5/UC-6 review is pending until a moderator approves it', async ({ page }) => {
     // 1. student submits a review
     await login(page, 'michael', 'Michael123!');
@@ -174,16 +174,16 @@ test.describe('Functional tests (use cases)', () => {
 
 // TC-12 > UC-6 moderation check > exception E1 (Principle of Least Privilege)
 // steps: a user (with the role of student) accesses the /moderation page by entering the URL directly into the address bar.
-// expected result: HTTP 403 Forbidden - access is verified on the server side, rather than relying solely on hiding the link in the menu.
+// expected result: HTTP 403 Forbidden - access is verified on the server side, rather than relying solely on hiding the link in the menu
   test('TC-12 UC-6 a student cannot open the moderation page', async ({ page }) => {
     await login(page, 'michael', 'Michael123!');
     const response = await page.goto('/moderation');
     expect(response.status()).toBe(403);
   });
 
-// TC-14 | UC-7 eser management | exception E1 (principle of least privilege)
-// steps: A moderator navigates directly to the /admin/users page.
-// expected result: HTTP 403 forbidden - only administrators are permitted to manage users.
+// TC-14 | UC-7 user management | exception E1 (principle of least privilege)
+// steps: A moderator navigates directly to the /admin/users page
+// expected result: HTTP 403 forbidden - only administrators are permitted to manage users
   test('TC-14 UC-7 a moderator cannot open user management', async ({ page }) => {
     await login(page, 'moderator', 'Moderator123!');
     const response = await page.goto('/admin/users');
@@ -199,17 +199,17 @@ test.describe('Security tests', () => {
 
 // SEC-01 | SQL Injection (UNION) in course search | OWASP A05: Injection
 // attack: closing the string within a LIKE operator and appending a "UNION SELECT ... FROM users" construct;
-// the "/*" symbol comments out the remainder of the original query.
+// the "/*" symbol comments out the remainder of the original query
 // expected result (secure version): a parameterized query treats the input data as plain text,
-// ensuring that user email addresses or passwords are not displayed on the page.
+// ensuring that user email addresses or passwords are not displayed on the page
   test('SEC-01 SQL injection in search does not return user data', async ({ page }) => {
     await page.goto('/?q=' + encodeURIComponent("%' UNION SELECT id, username, email, password_hash, role, 0, 0 FROM users/*"));
     await expect(page.locator('body')).not.toContainText('admin@coursecritic.local');
   });
 
 // SEC-02 | Authentication bypass via SQL injection during login | OWASP A05: Injection
-// atack: The username "admin'--" turns the password check into a comment.
-// expected result (secure): The login attempt fails; the user is not logged in.
+// atack: The username "admin'--" turns the password check into a comment
+// expected result (secure): The login attempt fails; the user is not logged in
   test('SEC-02 SQL injection cannot bypass the login', async ({ page }) => {
     await login(page, "admin'--", 'anything');
     await expect(page.locator('.error')).toBeVisible();
@@ -217,9 +217,9 @@ test.describe('Security tests', () => {
   });
 
 // SEC-03 | Reflected XSS in a search query | OWASP A05: Injection
-// attack: using a <script> tag within the ?q= parameter to trigger the alert() function.
+// attack: using a <script> tag within the ?q= parameter to trigger the alert() function
 // expected result (secure): no dialog box appears (thanks to output encoding and a Content-Security-Policy),
-// and the <script> tag is rendered as plain, harmless text.
+// and the <script> tag is rendered as plain, harmless text
   test('SEC-03 reflected XSS in search is not executed', async ({ page }) => {
     const dialogs = watchDialogs(page);
     await page.goto('/?q=' + encodeURIComponent('<script>alert(document.domain)</script>'));
@@ -229,9 +229,9 @@ test.describe('Security tests', () => {
   });
 
 // SEC-04 | Stored XSS in a review | OWASP A05: Injection
-// attack: Alice submits a review containing <img onerror=alert(1)>;
-// the payload is stored in the database and subsequently displayed to a moderator.
-// expected result (secure): No dialog box appears in the moderator's browser; the tag is rendered as plain text.
+// attack: Michael submits a review containing <img onerror=alert(1)>;
+// the payload is stored in the database and subsequently displayed to a moderator
+// expected result (secure): No dialog box appears in the moderator's browser; the tag is rendered as plain text
   test('SEC-04 stored XSS in a review is not executed for the moderator', async ({ page }) => {
     const dialogs = watchDialogs(page);
     // attacker (student) stores the payload
@@ -264,9 +264,9 @@ test.describe('Security tests', () => {
   });
 
 // SEC-06 | Cross-Site Request Forgery (CSRF) | OWASP CSRF Prevention Cheat Sheet
-// attack: sending a POST request directly, without the hidden _csrf token —
+// attack: sending a POST request directly, without the hidden _csrf token-
 // just as a form on an attacker's website might do.
-// expected result (secure scenario): HTTP 403 — the request is rejected (and logged).
+// expected result (secure scenario): HTTP 403 -the request is rejected (and logged)
   test('SEC-06 a form sent without a CSRF token is rejected', async ({ request }) => {
     const response = await request.post('/login', { form: { username: 'andrei', password: 'Andrei123!' } });
     expect(response.status()).toBe(403);
@@ -304,9 +304,9 @@ test.describe('Security tests', () => {
   });
 
 // TC-06 / SEC-09 | UC-2, exception 3b — account lockout (protection against brute-force password attacks)
-// attack: 5 incorrect passwords for user 'andrei', followed by the correct password.
+// attack: 5 incorrect passwords for user 'andrei', followed by the correct password
 // expected result (secure): The account is locked for 15 minutes, causing even the correct password
-// to be rejected; an 'ACCOUNT_LOCKED' event is logged, and an alert (ALERT) is triggered.
+// to be rejected; an 'ACCOUNT_LOCKED' event is logged, and an alert (ALERT) is triggered
   test('TC-06 SEC-09 account is locked after 5 failed logins', async ({ page }) => {
     for (let i = 0; i < 5; i++) await login(page, 'andrei', 'wrong-password');
     await login(page, 'andrei', 'Andrei123!');

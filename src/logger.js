@@ -35,7 +35,7 @@ function audit(req, eventType, detail = '', userId = null) {
   const warning = /FAILED|DENIED|LOCKED|CSRF|RATE_LIMIT|ERROR/.test(eventType);
   logger.log(warning ? 'warn' : 'info', eventType, { userId: uid, ip, detail });
 
-  //// Monitoring / alerting: many failed logins from one IP = possible brute-force attack
+  ////it will monitoring alerting: many failed logins from one Ip = possible brute-force attack
   if (eventType === 'LOGIN_FAILED') {
     const { n } = countFailures.get(ip);
     if (n >= 5) {
