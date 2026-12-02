@@ -88,13 +88,12 @@ for development, "npm run dev" restarts the server automatically when a file cha
 # Demo accounts
 
  username / password | role /
-|---------------------------------------------
  username: admin / password: Admin123! / role: Administrator 
  username: moderator / password: Moderator123! / role: Moderator 
  username: andrei / password: Andrei123! / role: Student 
  username: michael / password: Michael123! / role: Student 
  username: ronan / password: Ronan123! / role: Student 
-|--------------------------------------------------------------
+
 these are test accounts for a local demo only
 
 
